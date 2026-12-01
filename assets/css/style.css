@@ -406,6 +406,9 @@ body,
   grid-template-columns: minmax(0, 1fr);
   touch-action: pan-y pinch-zoom;
 }
+.hero-grid:not(.carousel-ready) > .feature:not(.is-active) {
+  display: none;
+}
 .feature {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
