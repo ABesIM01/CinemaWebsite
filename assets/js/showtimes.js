@@ -1,4 +1,5 @@
-(() => {
+window.cinemaDataReady.then((data) => {
+  if (!data) return;
   const translate = (value) => window.cinemaI18n?.t(value) || value;
   const money = (value) => `${value.toLocaleString('uk-UA')} ₴`;
   const requestedShowtime = new URLSearchParams(location.search).get('showtime');
@@ -10,13 +11,17 @@
     try { localStorage.setItem(storageKey(movieId), id); } catch { /* The current page selection still works. */ }
   }
 
-  function choices(baseTime) {
-    return [
-      { id: 'morning', time: '10:30', delta: -20, hall: 2 },
-      { id: 'day', time: '14:00', delta: -10, hall: 3 },
-      { id: 'evening', time: baseTime, delta: 0, hall: 1 },
-      { id: 'late', time: baseTime === '21:15' ? '22:00' : '21:15', delta: 20, hall: 4 },
-    ].filter((choice, index, all) => all.findIndex((item) => item.time === choice.time) === index);
+  function choices(movieId) {
+    const movie = data.movies.find((item) => item.id === movieId);
+    return (movie?.showtimes || []).map((showtime) => ({
+      id: showtime.id,
+      key: showtime.showtime_key,
+      time: String(showtime.starts_at).slice(0, 5),
+      price: Number(showtime.price_uah),
+      hall: Number(showtime.hall_number),
+      availableCount: Number(showtime.available_count),
+      availableSeatIds: showtime.available_seat_ids,
+    }));
   }
 
   const dialog = document.createElement('dialog');
@@ -39,7 +44,7 @@
       button.type = 'button';
       button.className = 'showtime-choice';
       button.textContent = choice.time;
-      button.setAttribute('aria-pressed', String(choice.id === selectedId));
+      button.setAttribute('aria-pressed', String(choice.key === selectedId));
       button.addEventListener('click', () => {
         applyChoice?.(choice);
         dialog.close();
@@ -68,9 +73,10 @@
 
   function currentChoice(options, movieId) {
     const saved = savedShowtime(movieId);
-    return options.find((choice) => choice.id === requestedShowtime)
-      || options.find((choice) => choice.id === saved)
-      || options.find((choice) => choice.id === 'evening');
+    return options.find((choice) => choice.key === requestedShowtime)
+      || options.find((choice) => choice.key === saved)
+      || options.find((choice) => choice.key === 'evening')
+      || options[0];
   }
   function updateLink(link, id) {
     const url = new URL(link.href, location.href);
@@ -92,27 +98,26 @@
     const price = session.querySelector('strong');
     const link = session.querySelector('.session-link');
     if (!time || !price || !link) return;
-    const baseTime = time.textContent.trim();
-    const basePrice = Number(price.textContent.replace(/\D/g, ''));
-    const options = choices(baseTime);
     const movieId = new URL(link.href, location.href).pathname.split('/').pop().replace(/\.html$/, '');
+    const options = choices(movieId);
+    if (!options.length) return;
     let selected = currentChoice(options, movieId);
 
     function apply(choice) {
       selected = choice;
       time.textContent = choice.time;
-      price.innerHTML = `${basePrice + choice.delta} <small>₴</small>`;
+      price.innerHTML = `${choice.price} <small>₴</small>`;
       link.setAttribute('aria-label', `${translate('Обрати сеанс')}: ${choice.time}`);
       link.setAttribute('aria-haspopup', 'dialog');
       link.setAttribute('aria-controls', 'showtime-title');
-      updateLink(link, choice.id);
-      updateCardLinks(session.closest('.movie-card'), link, choice.id);
-      saveShowtime(movieId, choice.id);
+      updateLink(link, choice.key);
+      updateCardLinks(session.closest('.movie-card'), link, choice.key);
+      saveShowtime(movieId, choice.key);
     }
     apply(selected);
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      openDialog(options, selected.id, apply);
+      openDialog(options, selected.key, apply);
     });
   });
 
@@ -122,10 +127,9 @@
     if (!schedule || !hall) return;
     const scheduleTime = schedule.querySelector('time');
     const schedulePrice = schedule.querySelector('strong');
-    const baseTime = scheduleTime.textContent.trim();
-    const basePrice = Number(schedulePrice.textContent.replace(/\D/g, ''));
-    const options = choices(baseTime);
     const movieId = hall.dataset.movieId;
+    const options = choices(movieId);
+    if (!options.length) return;
     let selected = currentChoice(options, movieId);
     const trigger = document.createElement('button');
     trigger.type = 'button';
@@ -143,21 +147,21 @@
     hallName.className = 'hall-number';
     hallSession.prepend(hallName);
     const seats = hall.querySelectorAll('.hall-seat[data-price]');
-    const regularBase = Number(seats[0]?.dataset.price);
-    const originalVipPrice = Number([...seats].find((seat) => seat.classList.contains('hall-seat--vip'))?.dataset.price || regularBase + 100);
 
     function apply(choice) {
       selected = choice;
-      saveShowtime(movieId, choice.id);
-      const regularPrice = basePrice + choice.delta;
-      const vipPrice = originalVipPrice + choice.delta;
+      saveShowtime(movieId, choice.key);
+      const regularPrice = choice.price;
+      const vipPrice = regularPrice + 100;
       displayedTime.textContent = choice.time;
       schedulePrice.innerHTML = `${regularPrice} <small>₴</small>`;
       timeNode.textContent = choice.time;
       hall.dataset.room = String(choice.hall);
-      hall.dataset.showtime = choice.id;
+      hall.dataset.showtime = choice.key;
+      hall.dataset.showtimeId = choice.id;
       hall.dataset.sessionTime = choice.time;
       hallName.textContent = `${translate('Зал')} ${choice.hall}`;
+      hallDetails[1].innerHTML = `${translate('Вільних місць')}: <strong>${choice.availableCount}</strong>`;
       hallDetails[2].innerHTML = `${translate('Звичайне')}: <strong>${regularPrice} ₴</strong>`;
       hallDetails[3].innerHTML = `VIP: <strong>${vipPrice} ₴</strong>`;
       hall.querySelectorAll('.hall-tier').forEach((tier) => {
@@ -166,19 +170,25 @@
       });
       seats.forEach((seat) => {
         const amount = seat.classList.contains('hall-seat--vip') ? vipPrice : regularPrice;
+        const available = choice.availableSeatIds.includes(seat.dataset.seatId);
+        seat.disabled = !available;
+        seat.classList.toggle('hall-seat--occupied', !available);
+        seat.classList.remove('hall-seat--selected');
+        seat.setAttribute('aria-pressed', 'false');
         seat.dataset.price = amount;
         const label = seat.dataset.seatLabel;
         seat.title = `${label} — ${money(amount)}`;
-        seat.setAttribute('aria-label', `${label}, ${money(amount)}: ${seat.disabled ? 'зайняте' : 'вільне'}`);
+        seat.setAttribute('aria-label', `${label}, ${money(amount)}: ${available ? 'вільне' : 'зайняте'}`);
       });
       document.dispatchEvent(new CustomEvent('cinema-showtime-change', { detail: choice }));
     }
 
-    trigger.addEventListener('click', () => openDialog(options, selected.id, apply));
+    trigger.addEventListener('click', () => openDialog(options, selected.key, apply));
     document.addEventListener('cinema-language-change', () => {
       hallName.textContent = `${translate('Зал')} ${selected.hall}`;
-      hallDetails[2].innerHTML = `${translate('Звичайне')}: <strong>${basePrice + selected.delta} ₴</strong>`;
+      hallDetails[1].innerHTML = `${translate('Вільних місць')}: <strong>${selected.availableCount}</strong>`;
+      hallDetails[2].innerHTML = `${translate('Звичайне')}: <strong>${selected.price} ₴</strong>`;
     });
     apply(selected);
   });
-})();
+});

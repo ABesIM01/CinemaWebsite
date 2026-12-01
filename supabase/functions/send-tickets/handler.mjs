@@ -1,4 +1,4 @@
-import { TicketError, validateOrder, buildTickets, renderTicketEmail } from './tickets.mjs';
+import { TicketError, validateOrder, buildTickets, renderTicketEmail, loadCinemaCatalog } from './tickets.mjs';
 import { renderTicketsPdf, pdfAttachment } from './pdf.mjs';
 
 export function createTicketHandler({ env, createClient, catalog, fetch: sendRequest = fetch, renderPdf = renderTicketsPdf }) {
@@ -43,11 +43,16 @@ export function createTicketHandler({ env, createClient, catalog, fetch: sendReq
       if (raw.length > 16384) return reply({ code: 'invalid_order' }, 413);
       let input;
       try { input = JSON.parse(raw); } catch { return reply({ code: 'invalid_order' }, 400); }
-      const order = validateOrder(input, catalog);
-      const tickets = await buildTickets(order, user.id, catalog);
+      let activeCatalog = catalog;
+      if (!activeCatalog) {
+        try { activeCatalog = await loadCinemaCatalog(admin); }
+        catch (error) { return storageFailure(error, 'catalog'); }
+      }
+      const order = validateOrder(input, activeCatalog);
+      const tickets = await buildTickets(order, user.id, activeCatalog);
       const { data: job, error: jobError } = await admin.rpc('claim_ticket_email', {
         p_user_id: user.id, p_request_id: order.requestId,
-        p_fingerprint: JSON.stringify([order.movieId, order.seats]), p_recipient: user.email, p_tickets: tickets,
+        p_fingerprint: JSON.stringify([order.movieId, order.showtime || 'evening', order.seats]), p_recipient: user.email, p_tickets: tickets,
       });
       if (jobError || !job) return storageFailure(jobError, 'claim');
       if (job.error) return reply({ code: job.error }, job.error === 'rate_limit' || job.error === 'in_progress' ? 429 : 409);

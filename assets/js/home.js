@@ -1,5 +1,5 @@
 // Карусель із короткими фрагментами трейлерів без звуку.
-(() => {
+window.cinemaDataReady.then(() => {
   const SLIDE_INTERVAL = 10000;
   const VIDEO_REVEAL_DELAY = 3000;
   const hero = document.querySelector(".hero-grid");
@@ -277,4 +277,4 @@
   hero.addEventListener("lostpointercapture", cancelGesture);
   restartTimer();
   loadVideoApi();
-})();
+});

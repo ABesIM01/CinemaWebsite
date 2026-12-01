@@ -1,4 +1,5 @@
 // Вибір місць у демонстраційній схемі залу.
+window.cinemaDataReady.then(() => {
 document.querySelectorAll(".hall-rows").forEach((rows) => {
   const hall = rows.closest(".cinema-hall");
   const checkout = hall.querySelector(".hall-checkout");
@@ -107,13 +108,25 @@ document.querySelectorAll(".hall-rows").forEach((rows) => {
   });
   updateCheckout();
 });
+});
 
 // YouTube IFrame Player API: автоматичне відтворення без звуку.
+window.cinemaDataReady.then(() => {
 (() => {
   const section = document.querySelector(".movie-trailer");
   if (!section) return;
   const sound = section.querySelector(".trailer-sound");
   const status = section.querySelector(".trailer-status");
+  const frame = section.querySelector(".trailer-frame");
+  const poster = document.querySelector(".movie-page .poster img");
+  if (frame && poster) {
+    const fallbackImage = document.createElement("img");
+    fallbackImage.className = "trailer-poster";
+    fallbackImage.alt = "";
+    fallbackImage.setAttribute("aria-hidden", "true");
+    fallbackImage.src = poster.currentSrc || poster.src;
+    frame.prepend(fallbackImage);
+  }
   let player;
   let ready = false;
   let soundEnabled = false;
@@ -121,6 +134,7 @@ document.querySelectorAll(".hall-rows").forEach((rows) => {
   function showFallback(message) {
     ready = false;
     sound.disabled = true;
+    frame?.classList.remove("is-playing");
     status.textContent = message;
   }
 
@@ -189,6 +203,9 @@ document.querySelectorAll(".hall-rows").forEach((rows) => {
           sound.disabled = false;
           event.target.playVideo();
         },
+        onStateChange(event) {
+          frame?.classList.toggle("is-playing", event.data === YT.PlayerState.PLAYING);
+        },
         onAutoplayBlocked() {
           status.textContent =
             "Натисни кнопку «Увімкнути звук» над відео, щоб почати перегляд зі звуком.";
@@ -219,3 +236,4 @@ document.querySelectorAll(".hall-rows").forEach((rows) => {
     document.head.append(script);
   }
 })();
+});

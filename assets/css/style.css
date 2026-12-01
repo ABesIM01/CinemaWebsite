@@ -372,6 +372,15 @@ body,
   gap: 24px;
   padding: 30px 0 22px;
 }
+.cinema-data-notice {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
 .intro h1 {
   margin: 0;
   font-size: 23px;
