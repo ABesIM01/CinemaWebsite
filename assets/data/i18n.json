@@ -108,6 +108,70 @@
                                                                                                                               "uk":  "Тестовий режим: натисніть «Оплатити», щоб перейти до створення PDF-квитків. Гроші не списуються.",
                                                                                                                               "en":  "Test mode: click “Pay” to generate PDF tickets. No money is charged."
                                                                                                                           },
+                     "Місця заброньовані до кінця київського дня. Згенеруйте PDF-квитки; гроші не списуються.":  {
+                                                                                                                   "uk":  "Місця заброньовані до кінця київського дня. Згенеруйте PDF-квитки; гроші не списуються.",
+                                                                                                                   "en":  "Seats are reserved until the end of the day in Kyiv. Generate PDF tickets; no money is charged."
+                                                                                                               },
+                     "Натисніть «Оплатити», щоб забронювати вибрані місця до кінця київського дня. Гроші не списуються.":  {
+                                                                                                                               "uk":  "Натисніть «Оплатити», щоб забронювати вибрані місця до кінця київського дня. Гроші не списуються.",
+                                                                                                                               "en":  "Click “Pay” to reserve your selected seats until the end of the day in Kyiv. No money is charged."
+                                                                                                                           },
+                     "Місця заброньовані. Квитки у PDF надійдуть на пошту вашого акаунта.":  {
+                                                                                               "uk":  "Місця заброньовані. Квитки у PDF надійдуть на пошту вашого акаунта.",
+                                                                                               "en":  "Seats are reserved. PDF tickets will be sent to your account email."
+                                                                                           },
+                     "Натисніть «Оплатити», щоб забронювати місця та перейти до надсилання квитків.":  {
+                                                                                                           "uk":  "Натисніть «Оплатити», щоб забронювати місця та перейти до надсилання квитків.",
+                                                                                                           "en":  "Click “Pay” to reserve seats and continue to ticket delivery."
+                                                                                                       },
+                     "Бронюємо вибрані місця…":  {
+                                                     "uk":  "Бронюємо вибрані місця…",
+                                                     "en":  "Reserving your selected seats…"
+                                                 },
+                     "Демонстраційну оплату підтверджено, а місця заброньовані до кінця київського дня. Тепер можна надіслати квитки на пошту.":  {
+                                                                                                                                                 "uk":  "Демонстраційну оплату підтверджено, а місця заброньовані до кінця київського дня. Тепер можна надіслати квитки на пошту.",
+                                                                                                                                                 "en":  "Demo payment confirmed; seats are reserved until the end of the day in Kyiv. You can now email the tickets."
+                                                                                                                                             },
+                     "Одне або кілька місць уже зайняті. Схему оновлено — виберіть інші місця.":  {
+                                                                                                     "uk":  "Одне або кілька місць уже зайняті. Схему оновлено — виберіть інші місця.",
+                                                                                                     "en":  "One or more seats are already taken. The seating plan was updated; choose different seats."
+                                                                                                 },
+                     "Цей сеанс більше недоступний. Оновіть сторінку та виберіть інший.":  {
+                                                                                              "uk":  "Цей сеанс більше недоступний. Оновіть сторінку та виберіть інший.",
+                                                                                              "en":  "This showtime is no longer available. Refresh the page and choose another one."
+                                                                                          },
+                     "Не вдалося перевірити вибрані місця. Оновіть сторінку та спробуйте ще раз.":  {
+                                                                                                      "uk":  "Не вдалося перевірити вибрані місця. Оновіть сторінку та спробуйте ще раз.",
+                                                                                                      "en":  "Could not validate the selected seats. Refresh the page and try again."
+                                                                                                  },
+                     "Не вдалося забронювати місця через Supabase. Перевірте підключення та повторіть.":  {
+                                                                                                               "uk":  "Не вдалося забронювати місця через Supabase. Перевірте підключення та повторіть.",
+                                                                                                               "en":  "Could not reserve seats in Supabase. Check your connection and try again."
+                                                                                                           },
+                     "Не вдалося підключити бронювання. Оновіть сторінку та повторіть.":  {
+                                                                                              "uk":  "Не вдалося підключити бронювання. Оновіть сторінку та повторіть.",
+                                                                                              "en":  "Seat booking is unavailable. Refresh the page and try again."
+                                                                                          },
+                     "Не вдалося відкрити вікно оплати. Оновіть сторінку та спробуйте ще раз.":  {
+                                                                                                    "uk":  "Не вдалося відкрити вікно оплати. Оновіть сторінку та спробуйте ще раз.",
+                                                                                                    "en":  "Could not open the payment window. Refresh the page and try again."
+                                                                                                },
+                     "PDF-квитки готові. Бронювання діє до кінця київського дня; лист на пошту не надсилався, гроші не списувалися.":  {
+                                                                                                                                       "uk":  "PDF-квитки готові. Бронювання діє до кінця київського дня; лист на пошту не надсилався, гроші не списувалися.",
+                                                                                                                                       "en":  "PDF tickets are ready. The reservation lasts until the end of the day in Kyiv; no email was sent and no money was charged."
+                                                                                                                                   },
+                     "Демонстраційна оплата: гроші не списуються. Підтвердження бронює місця в Supabase до кінця київського дня.":  {
+                                                                                                                                      "uk":  "Демонстраційна оплата: гроші не списуються. Підтвердження бронює місця в Supabase до кінця київського дня.",
+                                                                                                                                      "en":  "Demo payment: no money is charged. Confirming reserves seats in Supabase until the end of the day in Kyiv."
+                                                                                                                                  },
+                     "Оплата демонстраційна. Бронювання місць зберігається в Supabase до кінця київського дня.":  {
+                                                                                                                     "uk":  "Оплата демонстраційна. Бронювання місць зберігається в Supabase до кінця київського дня.",
+                                                                                                                     "en":  "Payment is simulated. Seat reservations are stored in Supabase until the end of the day in Kyiv."
+                                                                                                                 },
+                     "Натисніть на вільне місце, щоб вибрати його — воно стане сірим. Повторне натискання скасовує вибір. Кожен VIP-диван — одне просторе місце. Після натискання «Оплатити» місця стануть зайнятими для всіх до кінця київського дня.":  {
+                                                                                                                                                                                                                                  "uk":  "Натисніть на вільне місце, щоб вибрати його — воно стане сірим. Повторне натискання скасовує вибір. Кожен VIP-диван — одне просторе місце. Після натискання «Оплатити» місця стануть зайнятими для всіх до кінця київського дня.",
+                                                                                                                                                                                                                                  "en":  "Click a free seat to select it; click again to deselect. Each VIP sofa is one seat. After you click “Pay”, those seats will be marked taken for everyone until the end of the day in Kyiv."
+                                                                                                                                                                                                                              },
                      "Тестовий режим: PDF-квитки готові до завантаження. Лист на пошту не надсилався. Гроші не списувалися, місця не заброньовано.":  {
                                                                                                                                                           "uk":  "Тестовий режим: PDF-квитки готові до завантаження. Лист на пошту не надсилався. Гроші не списувалися, місця не заброньовано.",
                                                                                                                                                           "en":  "Test mode: PDF tickets are ready to download. No email was sent. No money was charged and no seats were booked."

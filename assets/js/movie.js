@@ -64,27 +64,58 @@ document.querySelectorAll(".hall-rows").forEach((rows) => {
     limitMessage.hidden = true;
     updateCheckout();
   });
+  document.addEventListener("cinema-seat-state-change", () => {
+    selectedSeats().filter((seat) => seat.disabled).forEach((seat) => {
+      seat.classList.remove("hall-seat--selected");
+      seat.setAttribute("aria-pressed", "false");
+    });
+    updateCheckout();
+  });
   document.addEventListener("cinema-language-change", updateLimitMessage);
 
   function showOrder(targetDialog) {
     const seats = selectedSeats();
-    if (!seats.length) return;
-    targetDialog.querySelector(".payment-movie").textContent = document.querySelector("#movie-title").textContent;
-    targetDialog.querySelector(".payment-session").textContent = hall.querySelector(".hall-session time").textContent;
-    const list = targetDialog.querySelector(".payment-seats");
-    list.replaceChildren(...seats.map((seat) => {
-      const item = document.createElement("li");
-      item.textContent = `${seat.dataset.seatLabel} — ${money(Number(seat.dataset.price))}`;
-      return item;
-    }));
-    targetDialog.querySelector(".payment-total").textContent = money(total(seats));
-    targetDialog.showModal();
-    const firstControl = [...targetDialog.querySelectorAll('button, a[href]')]
-      .find((control) => !control.disabled && control.getClientRects().length);
-    firstControl?.focus({ preventScroll: true });
+    if (!seats.length || !targetDialog) return;
+    try {
+      const movieTitle = document.querySelector("#movie-title")?.textContent?.trim()
+        || document.querySelector("main h1")?.textContent?.trim()
+        || document.title;
+      const sessionTime = hall.querySelector(".hall-session time")?.textContent?.trim()
+        || hall.dataset.sessionTime
+        || "Час не вказано";
+      const movieField = targetDialog.querySelector(".payment-movie");
+      const sessionField = targetDialog.querySelector(".payment-session");
+      if (!movieField || !sessionField) throw new Error("Payment dialog is missing its movie or showtime field");
+      movieField.textContent = movieTitle;
+      sessionField.textContent = sessionTime;
+      const list = targetDialog.querySelector(".payment-seats");
+      list.replaceChildren(...seats.map((seat) => {
+        const item = document.createElement("li");
+        item.textContent = `${seat.dataset.seatLabel} — ${money(Number(seat.dataset.price))}`;
+        return item;
+      }));
+      targetDialog.querySelector(".payment-total").textContent = money(total(seats));
+      if (typeof targetDialog.showModal === "function") targetDialog.showModal();
+      else targetDialog.setAttribute("open", "");
+      const firstControl = [...targetDialog.querySelectorAll('button, a[href]')]
+        .find((control) => !control.disabled && control.getClientRects().length);
+      firstControl?.focus({ preventScroll: true });
+    } catch (error) {
+      console.error("Could not open the payment dialog:", error);
+      const status = targetDialog.querySelector(".ticket-status");
+      if (status) {
+        status.textContent = "Не вдалося відкрити вікно оплати. Оновіть сторінку та спробуйте ще раз.";
+        status.dataset.error = "true";
+      }
+    }
   }
   selectionMore.addEventListener("click", () => showOrder(selectionDialog));
-  pay.addEventListener("click", () => showOrder(dialog));
+  hall.addEventListener("click", (event) => {
+    if (event.target.closest(".hall-pay")) {
+      event.preventDefault();
+      showOrder(dialog);
+    }
+  }, true);
   selectionDialog.querySelector(".hall-proceed").addEventListener("click", () => {
     selectionDialog.close();
     showOrder(dialog);

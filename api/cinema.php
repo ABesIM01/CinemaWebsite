@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: public, max-age=60');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Accept');
@@ -72,6 +72,30 @@ function cinema_fetch_table(string $table, array $query, string $supabaseUrl, st
     return $rows;
 }
 
+function cinema_fetch_rpc(string $function, string $supabaseUrl, string $supabaseKey): array
+{
+    $url = $supabaseUrl . '/rest/v1/rpc/' . rawurlencode($function);
+    $context = stream_context_create([
+        'http' => [
+            'method' => 'POST',
+            'header' => "apikey: {$supabaseKey}\r\nContent-Type: application/json\r\nAccept: application/json\r\n",
+            'content' => '{}',
+            'timeout' => 10,
+            'ignore_errors' => true,
+        ],
+    ]);
+    $response = @file_get_contents($url, false, $context);
+    $statusLine = $http_response_header[0] ?? '';
+    if ($response === false || !preg_match('/\s2\d{2}\s/', $statusLine)) {
+        throw new RuntimeException('Supabase seat-state request failed');
+    }
+    $result = json_decode($response, true);
+    if (!is_array($result) || !is_array($result['states'] ?? null)) {
+        throw new RuntimeException('Supabase returned invalid seat-state JSON');
+    }
+    return $result['states'];
+}
+
 try {
     $movies = cinema_fetch_table('movies', [
         'select' => 'id,title,synopsis_uk,original_title,release_year,director,duration_minutes,genres_uk,cast_uk,official_url,format_label,age_rating,release_status,poster_path,hero_path,trailer_video_id,trailer_clip_start_seconds,sort_order',
@@ -87,14 +111,13 @@ try {
         'select' => 'seat_id,row_number,seat_number,seat_type,display_label',
         'order' => 'row_number.asc,seat_number.asc',
     ], $supabaseUrl, $supabaseKey);
-    $availableSeats = cinema_fetch_table('showtime_seats', [
-        'select' => 'showtime_id,seat_id',
-        'is_available' => 'eq.true',
-    ], $supabaseUrl, $supabaseKey);
+    $seatStates = cinema_fetch_rpc('get_today_seat_states', $supabaseUrl, $supabaseKey);
 
     $seatIdsByShowtime = [];
-    foreach ($availableSeats as $seat) {
-        $seatIdsByShowtime[$seat['showtime_id']][] = $seat['seat_id'];
+    foreach ($seatStates as $seat) {
+        if (!empty($seat['is_available'])) {
+            $seatIdsByShowtime[$seat['showtime_id']][] = $seat['seat_id'];
+        }
     }
     $showtimesByMovie = [];
     foreach ($showtimes as $showtime) {

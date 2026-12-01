@@ -16,10 +16,10 @@
     <script src="../../assets/js/components/layout.js" defer></script>
     <script src="../../assets/js/i18n.js" defer></script>
     <script src="../../assets/js/auth-config.js" defer></script>
+        <script src="../../assets/js/auth.js" defer></script>
     <script src="../../assets/js/cinema-content.js" defer></script>
     <script src="../../assets/js/showtimes.js" defer></script>
     <script src="../../assets/js/common.js" defer></script>
-    <script src="../../assets/js/auth.js" defer></script>
     <script src="../../assets/js/movie.js" defer></script>
     <script src="../../assets/js/tickets.js" defer></script>
   </head>
@@ -1104,8 +1104,7 @@
             До оплати: <strong class="payment-total"></strong>
           </p>
           <p class="hall-note" id="payment-note">
-            Онлайн-оплата ще не підключена. Це попередній розрахунок вартості;
-            місця не заброньовано.
+            Демонстраційна оплата: гроші не списуються. Підтвердження бронює місця в Supabase до кінця київського дня.
           </p>
           <div class="ticket-payment-actions">
             <button class="button-primary hall-confirm-payment" type="button">
@@ -1120,7 +1119,7 @@
             <a class="button-primary ticket-login">Увійти та отримати квитки</a>
 
             <p class="hall-note">
-              Демонстраційні квитки: оплата й бронювання ще не підключені.
+              Оплата демонстраційна. Бронювання місць зберігається в Supabase до кінця київського дня.
             </p>
           </div>
           <p class="ticket-status" role="status" aria-live="polite"></p>
@@ -1135,7 +1134,7 @@
         <p class="hall-note">
           Натисніть на вільне місце, щоб вибрати його — воно стане сірим.
           Повторне натискання скасовує вибір. Кожен VIP-диван — одне просторе
-          місце. Демонстраційна схема: вибір діє до оновлення сторінки.
+          місце. Після натискання «Оплатити» місця стануть зайнятими для всіх до кінця київського дня.
         </p>
       </section>
       <section

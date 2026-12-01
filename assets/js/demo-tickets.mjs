@@ -6,12 +6,10 @@ import { renderTicketsPdf } from '../../supabase/functions/send-tickets/pdf.mjs'
 let catalogPromise;
 
 function catalogFromDatabase(data) {
-  const layout = new Map(data.seat_layout.map((seat) => [seat.seat_id, seat]));
   return Object.fromEntries(data.movies.map((movie) => {
     const evening = movie.showtimes.find((showtime) => showtime.showtime_key === 'evening');
-    const seats = Object.fromEntries((evening?.available_seat_ids || []).map((seatId) => {
-      const seat = layout.get(seatId);
-      return [seatId, {
+    const seats = Object.fromEntries(data.seat_layout.map((seat) => {
+      return [seat.seat_id, {
         label: seat.display_label,
         price: Number(evening.price_uah) + (seat.seat_type === 'vip' ? 100 : 0),
       }];
@@ -34,7 +32,8 @@ function catalogFromDatabase(data) {
 export async function generateDemoTickets(order) {
   let catalog;
   if (typeof window !== 'undefined' && window.cinemaDataReady) {
-    const data = await window.cinemaDataReady;
+    await window.cinemaDataReady;
+    const data = window.cinemaTicketCatalogData || window.cinemaCatalogData;
     if (data) catalog = catalogFromDatabase(data);
   }
   if (!catalog) {

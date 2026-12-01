@@ -232,6 +232,13 @@
   }
 
   async function fetchCinemaData() {
+    if (window.cinemaAuth?.loadCinemaCatalog) {
+      try {
+        return await window.cinemaAuth.loadCinemaCatalog();
+      } catch (error) {
+        console.warn('Supabase catalog load failed; trying the PHP API:', error);
+      }
+    }
     let lastError;
     for (const url of cinemaApiUrls()) {
       try {
@@ -256,17 +263,79 @@
     const notice = document.createElement('p');
     notice.className = 'cinema-data-notice';
     notice.setAttribute('role', 'status');
-    notice.textContent = 'Не вдалося оновити каталог із Supabase. Показані резервні дані сторінки; запустіть PHP-сервер командою php -S localhost:8000.';
+    notice.textContent = 'Не вдалося підключитися до Supabase. Показані резервні дані сторінки; перевірте з’єднання та налаштування проєкту.';
     main.prepend(notice);
+  }
+
+  function kyivDate() {
+    const parts = new Intl.DateTimeFormat('en', {
+      timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+    return `${values.year}-${values.month}-${values.day}`;
+  }
+
+  function applySeatStates(data, states) {
+    if (!Array.isArray(states) || !states.length) return;
+    for (const state of states) {
+      const movie = data.movies.find((item) => item.showtimes?.some((choice) => choice.id === state.showtime_id));
+      const choice = movie?.showtimes.find((item) => item.id === state.showtime_id);
+      if (!choice) continue;
+      const ids = new Set(choice.available_seat_ids || []);
+      if (state.is_available) ids.add(state.seat_id);
+      else ids.delete(state.seat_id);
+      choice.available_seat_ids.splice(0, choice.available_seat_ids.length, ...ids);
+      choice.available_count = choice.available_seat_ids.length;
+      if (movie.evening_showtime?.id === choice.id) movie.available_count = choice.available_count;
+
+      const card = document.getElementById(movie.id);
+      if (card) {
+        let key = 'evening';
+        try { key = localStorage.getItem(`cinema-showtime:${movie.id}`) || key; } catch { /* Optional preference. */ }
+        const displayedChoice = movie.showtimes.find((item) => item.showtime_key === key) || movie.evening_showtime;
+        setSession(card.querySelector('.session'), displayedChoice);
+      }
+      const hall = document.querySelector(`.cinema-hall[data-showtime-id="${CSS.escape(state.showtime_id)}"]`);
+      const seat = hall?.querySelector(`.hall-seat[data-seat-id="${CSS.escape(state.seat_id)}"]`);
+      if (seat) {
+        seat.disabled = !state.is_available;
+        seat.classList.toggle('hall-seat--occupied', !state.is_available);
+        if (!state.is_available) {
+          seat.classList.remove('hall-seat--selected');
+          seat.setAttribute('aria-pressed', 'false');
+        }
+        const stateLabel = state.is_available ? 'вільне' : 'зайняте';
+        seat.setAttribute('aria-label', `${seat.dataset.seatLabel}, ${money(Number(seat.dataset.price))}: ${stateLabel}`);
+      }
+      if (hall && hall.dataset.showtimeId === state.showtime_id) {
+        const freeCount = hall.querySelector('.hall-session span:nth-child(2) strong');
+        if (freeCount) freeCount.textContent = String(choice.available_count);
+      }
+    }
+    document.dispatchEvent(new CustomEvent('cinema-seat-state-change', { detail: states }));
   }
 
   window.cinemaDataReady = fetchCinemaData()
     .then((data) => {
       const movies = data.movies;
       const seatLayout = data.seat_layout;
+      window.cinemaCatalogData = data;
+      window.cinemaApplySeatStates = (states) => applySeatStates(data, states);
+      window.cinemaTicketCatalogData = JSON.parse(JSON.stringify(data));
       hydrateHome(movies);
       hydrateMoviePage(movies, seatLayout);
       document.dispatchEvent(new CustomEvent('cinema-data-ready', { detail: data }));
+      if (window.cinemaAuth?.watchSeatStates) {
+        window.cinemaStopSeatUpdates = window.cinemaAuth.watchSeatStates(kyivDate(), (states) => applySeatStates(data, states));
+        const midnightWatch = window.setInterval(() => {
+          if (document.visibilityState === 'visible' && kyivDate() !== window.cinemaSeatStateDate) location.reload();
+        }, 30000);
+        window.cinemaSeatStateDate = kyivDate();
+        window.addEventListener('pagehide', () => {
+          window.clearInterval(midnightWatch);
+          window.cinemaStopSeatUpdates?.();
+        }, { once: true });
+      }
       return data;
     })
     .catch((error) => {

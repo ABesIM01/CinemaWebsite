@@ -157,6 +157,85 @@
       if (error) throw error;
       return data.session;
     },
+    async loadCinemaCatalog() {
+      await ready;
+      if (!client) throw new Error("Supabase is unavailable");
+      const [moviesResult, showtimesResult, seatsResult, availabilityResult] = await Promise.all([
+        client.from("movies").select("id,title,synopsis_uk,original_title,release_year,director,duration_minutes,genres_uk,cast_uk,official_url,format_label,age_rating,release_status,poster_path,hero_path,trailer_video_id,trailer_clip_start_seconds,sort_order").eq("is_active", true).order("sort_order"),
+        client.from("movie_showtimes").select("id,movie_id,showtime_key,starts_at,price_uah,hall_number,sort_order").eq("is_active", true).order("sort_order"),
+        client.from("seat_layout").select("seat_id,row_number,seat_number,seat_type,display_label").order("row_number").order("seat_number"),
+        client.rpc("get_today_seat_states"),
+      ]);
+      const error = moviesResult.error || showtimesResult.error || seatsResult.error || availabilityResult.error;
+      if (error) throw error;
+
+      const freeSeatsByShowtime = new Map();
+      for (const row of availabilityResult.data?.states || []) {
+        if (row.is_available) {
+          if (!freeSeatsByShowtime.has(row.showtime_id)) freeSeatsByShowtime.set(row.showtime_id, []);
+          freeSeatsByShowtime.get(row.showtime_id).push(row.seat_id);
+        }
+      }
+      const showtimesByMovie = new Map();
+      for (const row of showtimesResult.data || []) {
+        const showtime = {
+          ...row,
+          available_seat_ids: freeSeatsByShowtime.get(row.id) || [],
+          available_count: (freeSeatsByShowtime.get(row.id) || []).length,
+        };
+        if (!showtimesByMovie.has(row.movie_id)) showtimesByMovie.set(row.movie_id, []);
+        showtimesByMovie.get(row.movie_id).push(showtime);
+      }
+
+      const storageBase = `${window.cinemaAuthConfig.url.replace(/\/$/, "")}/storage/v1/object/public/movie-media/`;
+      const movies = (moviesResult.data || []).map((movie) => {
+        const showtimes = showtimesByMovie.get(movie.id) || [];
+        const evening = showtimes.find((showtime) => showtime.showtime_key === "evening") || null;
+        const storageUrl = (path) => storageBase + path.split("/").map(encodeURIComponent).join("/");
+        return {
+          ...movie,
+          poster_url: storageUrl(movie.poster_path),
+          hero_url: storageUrl(movie.hero_path),
+          showtimes,
+          evening_showtime: evening,
+          available_count: evening?.available_count || 0,
+        };
+      });
+      return { movies, seat_layout: seatsResult.data || [] };
+    },
+    async reserveSeats({ reservationId, showtimeId, seatIds }) {
+      await ready;
+      if (!client) throw Object.assign(new Error("Supabase is unavailable"), { code: "booking_unavailable" });
+      const { data, error } = await client.rpc("reserve_showtime_seats", {
+        p_reservation_id: reservationId,
+        p_showtime_id: showtimeId,
+        p_seat_ids: seatIds,
+      });
+      if (error) throw Object.assign(error, { code: "booking_unavailable" });
+      if (!data?.ok) throw Object.assign(new Error(data?.code || "Booking failed"), { code: data?.code || "booking_failed", unavailableSeatIds: data?.unavailable_seat_ids || [] });
+      return data;
+    },
+    async refreshSeatStates() {
+      await ready;
+      if (!client) throw new Error("Supabase is unavailable");
+      const { data, error } = await client.rpc("get_today_seat_states");
+      if (error) throw error;
+      return data?.states || [];
+    },
+    watchSeatStates(showDate, callback) {
+      if (!client) return () => {};
+      let active = true;
+      const channel = client.channel(`seat-states-${showDate}-${crypto.randomUUID()}`)
+        .on("postgres_changes", {
+          event: "*", schema: "public", table: "daily_showtime_seats", filter: `show_date=eq.${showDate}`,
+        }, (payload) => { if (active && payload.new) callback([payload.new]); })
+        .subscribe(async (status) => {
+          if (status !== "SUBSCRIBED" || !active) return;
+          const { data, error } = await client.rpc("get_today_seat_states");
+          if (!error && active) callback(data?.states || []);
+        });
+      return () => { active = false; client.removeChannel(channel); };
+    },
     async sendTicketEmail(order) {
       const current = await this.getSession();
       if (!current?.user?.email) throw Object.assign(new Error("Sign in required"), { code: "auth_required" });
